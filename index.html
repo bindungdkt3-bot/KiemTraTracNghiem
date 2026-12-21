@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiểm tra trắc nghiệm</title>
+<style>
+:root{--bg:#f6f7f9;--c:#fff;--t:#1d2230;--m:#667;--b:#d9dde5;--ok:#1a7f45;--okb:#e2f5ea;--no:#c62828;--nob:#fdeaea;--ac:#2f5fd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15181f;--c:#1e232d;--t:#e8ebf2;--m:#9aa3b5;--b:#343b4a;--ok:#5fd08a;--okb:#16352391;--no:#ff7b7b;--nob:#3d1d1d;--ac:#7fa3ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:.3em 0}
+.sub{color:var(--m);font-size:.9rem;margin:0 0 8px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:5}
+.score{font-size:1.4rem;font-weight:700;color:var(--ac)}
+.score.low{color:var(--no)}
+button,.btn{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--b);background:var(--c);color:var(--t);cursor:pointer;text-decoration:none;display:inline-block;font-size:.92rem}
+select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--b);background:var(--c);color:var(--t);max-width:100%}
+#st{margin-left:auto;color:var(--m);font-size:.9rem}
+.prog{height:6px;background:var(--b);border-radius:4px;overflow:hidden;margin:2px 0 10px}.prog i{display:block;height:100%;background:var(--ac);width:0;transition:width .25s}
+.q{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:14px}
+.q h3{font-size:1.05rem;margin:0 0 10px;font-weight:600}
+.opt{display:block;width:100%;text-align:left;padding:10px 12px;margin:8px 0;line-height:1.45;font-size:1rem}
+.opt.c{background:var(--okb);border-color:var(--ok);font-weight:600}
+.opt.x{background:var(--nob);border-color:var(--no);opacity:.9}
+.opt.pulse{animation:pl .9s ease-in-out 2}
+@keyframes pl{50%{box-shadow:0 0 0 4px var(--ok)}}
+.n{min-height:1.6em;font-size:.9rem;margin-top:8px}
+.n.bad{color:var(--no)}.n.good{color:var(--ok)}
+#end{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:14px;display:none}
+#end .big{font-size:2rem;font-weight:700;color:var(--ac)}
+.rv{border-top:1px solid var(--b);padding:8px 0;font-size:.92rem}
+.opt.sel{outline:3px solid var(--ac);outline-offset:1px}
+.opt.arm{outline:3px solid #e6a100;outline-offset:1px;background:rgba(230,161,0,.14)}
+.opt.c,.opt.c.arm,.opt.c.sel{background:var(--okb);border-color:var(--ok)}
+.opt.x,.opt.x.arm,.opt.x.sel{background:var(--nob);border-color:var(--no)}
+.cf{min-height:1.4em;font-size:.9rem;margin-top:6px;color:var(--ac);font-weight:600}
+.cf.arm{color:#c07f00}
+.hint{color:var(--m);font-size:.82rem;margin:0 0 8px}
+.mgr{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:10px 12px;margin:8px 0 12px}
+.mgr summary{cursor:pointer;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.msg{font-size:.88rem;margin-top:8px;white-space:pre-wrap}
+.msg.ok{color:var(--ok)}.msg.err{color:var(--no)}
+input[type=file]{display:none}
+.drops{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.dz{border:2px dashed var(--b);border-radius:10px;padding:16px 10px;text-align:center;font-size:.9rem;color:var(--m);transition:.15s;cursor:pointer}
+.dz b{display:block;color:var(--t);font-size:.95rem;margin-bottom:2px}
+.dz.over{border-color:var(--ac);background:var(--okb);color:var(--t)}
+body.dragging .dz{border-color:var(--ac)}
+@media(max-width:520px){.drops{grid-template-columns:1fr}}
+.fl{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--b);padding:6px 0;font-size:.9rem}
+.fl button{padding:3px 10px;font-size:.82rem}
+.fl span{overflow-wrap:anywhere}
+</style></head><body><main>
+<h1 id="ttl">Kiểm tra trắc nghiệm</h1>
+<p class="sub"><span id="setname">Chưa chọn đề</span> · <span id="total">0</span> câu · mỗi lần chọn sai bị trừ điểm, phải chọn đúng mới sang câu tiếp</p>
+
+<details class="mgr" id="mgr" open>
+<summary>📂 Quản lý đề (tải file, lưu, chọn đề, đổi tên)</summary>
+<div class="row">
+  <label for="f" class="btn">⬆ Tạo đề mới từ file</label>
+  <input type="file" id="f" accept=".docx,.txt,.json" multiple>
+  <label for="f2" class="btn">➕ Thêm file vào đề này</label>
+  <input type="file" id="f2" accept=".docx,.txt,.json" multiple>
+  <a class="btn" id="tpl" download="Mau_cau_hoi_trac_nghiem.docx" href="data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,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">⬇ Tải mẫu Word</a>
+</div>
+<div class="drops">
+  <div class="dz" id="dzNew" data-mode="new"><b>⬇ Kéo file vào đây</b>để tạo đề mới</div>
+  <div class="dz" id="dzAdd" data-mode="add"><b>⬇ Kéo file vào đây</b>để thêm vào đề đang chọn</div>
+</div>
+<div class="row">
+  <label>Đề đã lưu: <select id="sets"></select></label>
+  <button id="ren">✏ Đổi tên đề</button>
+  <button id="dl">Xuất đề (.json)</button>
+  <button id="del">Xóa đề này</button>
+</div>
+<div id="files"></div>
+<div class="msg" id="msg"></div>
+<p class="hint" style="margin-top:8px">Bạn có thể bấm nút hoặc kéo file thả vào ô tương ứng. Một đề có thể gồm nhiều file: chọn nhiều file cùng lúc, hoặc dùng "Thêm file vào đề này" để nối thêm (tải lại file trùng tên thì thay nội dung file đó). Đề được lưu tự động trong trình duyệt này. Nếu đổi máy hoặc xóa dữ liệu trình duyệt, dùng "Xuất đề (.json)" để giữ bản sao rồi tải lên lại.</p>
+</details>
+
+<div class="bar"><span>Điểm: <span class="score" id="sc">100</span></span><label style="font-size:.9rem">Trừ/lần sai <select id="pen"><option>1</option><option>2</option><option>5</option><option>10</option></select></label><label style="font-size:.9rem">Chốt đáp án <select id="cm"><option value="2">Enter 2 lần</option><option value="1">Enter 1 lần</option><option value="0">Chọn là chốt</option></select></label><button id="rst">Làm lại</button><span id="st"></span></div>
+<p class="hint">Chọn đáp án bằng ↑ ↓ / ← → / A B C D / bấm chuột, rồi nhấn Enter để chốt (mặc định phải nhấn Enter 2 lần; bấm lại đúng đáp án đang chọn cũng tính là Enter)</p>
+<div class="prog"><i id="pg"></i></div>
+<div id="game"></div><div id="end"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+const L="ABCD",$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const KEY="quiz_sets_v1";
+let sets={},curName="",Q0=[];
+function norm(s){if(s&&!s.files)s.files=[{name:"Tất cả",questions:s.questions||[]}];if(s)delete s.questions;return s}
+function loadStore(){try{const r=localStorage.getItem(KEY);sets=r?JSON.parse(r)||{}:{};}catch(e){sets={};}Object.keys(sets).forEach(k=>norm(sets[k]))}
+function saveStore(){try{localStorage.setItem(KEY,JSON.stringify(sets));return true}catch(e){return false}}
+function say(t,cls){const m=$("msg");m.textContent=t;m.className="msg "+(cls||"")}
+function cnt(n){return sets[n]?sets[n].files.reduce((a,f)=>a+f.questions.length,0):0}
+function flat(n){const s=sets[n];if(!s)return[];const multi=s.files.length>1;return s.files.flatMap(f=>f.questions.map(q=>({...q,f:multi?f.name:""})))}
+function refreshSets(){
+  const s=$("sets");s.innerHTML="";
+  const names=Object.keys(sets);
+  if(!names.length){s.innerHTML='<option value="">(chưa có đề)</option>';return}
+  names.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n+" ("+cnt(n)+" câu, "+sets[n].files.length+" file)";if(n===curName)o.selected=true;s.appendChild(o)});
+}
+function renderFiles(){
+  const box=$("files");box.innerHTML="";
+  const s=sets[curName];if(!s)return;
+  s.files.forEach((f,i)=>{
+    const d=document.createElement("div");d.className="fl";
+    d.innerHTML='<span>📄 '+esc(f.name)+' · '+f.questions.length+' câu</span>';
+    const b=document.createElement("button");b.textContent="Xóa file";
+    b.onclick=()=>{if(!confirm('Xóa file "'+f.name+'" khỏi đề "'+curName+'"?'))return;s.files.splice(i,1);saveStore();useSet(curName);say("Đã xóa file khỏi đề.","ok")};
+    d.appendChild(b);box.appendChild(d);
+  });
+}
+function useSet(name){
+  curName=name;Q0=name&&sets[name]?flat(name):[];
+  $("setname").textContent=name||"Chưa chọn đề";$("total").textContent=Q0.length;
+  refreshSets();renderFiles();start();
+}
+/* ---------- đọc nội dung câu hỏi ---------- */
+function parseText(text){
+  const lines=text.split(/\r?\n/).map(s=>s.replace(/\u00a0/g," ").trim()).filter(Boolean);
+  const qs=[],warn=[];let c=null,state="none";
+  const fin=()=>{
+    if(!c)return;
+    if(c.opts.length<2)warn.push("Câu "+c.n+": thiếu đáp án (cần ít nhất 2)");
+    else if(c.ans<0)warn.push("Câu "+c.n+": chưa có đáp án đúng (dòng \"Chọn X\" hoặc dấu *)");
+    else qs.push({n:c.n,q:c.q,opts:c.opts,ans:c.ans});
+    c=null;
+  };
+  for(const ln of lines){
+    let m;
+    if((m=ln.match(/^Câu\s*(\d+)\s*[.:)]?\s*(.*)$/i))){fin();c={n:+m[1],q:m[2],opts:[],ans:-1,star:-1};state="q";continue}
+    if(!c)continue;
+    if(/^Phần\s*\d+/i.test(ln))continue;
+    if(/^(lời\s*giải|giải thích|hướng dẫn giải)/i.test(ln)){state="sol"}
+    if((m=ln.match(state==="sol"?/(?:Chọn|Đáp án(?: đúng)?)\s*[:\-]?\s*([A-D])\b/i:/^(?:Chọn|Đáp án(?: đúng)?)\s*[:\-]?\s*([A-D])\s*[.)]?\s*$/i))){c.ans="ABCD".indexOf(m[1].toUpperCase());state="sol";continue}
+    if(state==="sol")continue;
+    if((m=ln.match(/^(\*?)\s*([A-Da-d])\s*[.)]\s*(.*)$/))&&"ABCD".indexOf(m[2].toUpperCase())===c.opts.length){
+      c.opts.push(m[3]);state="opt";if(m[1]==="*"&&c.star<0){c.star=c.opts.length-1}continue}
+    if(state==="opt"&&c.opts.length)c.opts[c.opts.length-1]+=" "+ln;
+    else if(state==="q")c.q+=(c.q?" ":"")+ln;
+  }
+  fin();
+  qs.forEach(q=>{});
+  return{qs,warn};
+}
+/* gán đáp án từ dấu * nếu không có dòng Chọn */
+function parseWithStar(text){
+  const lines=text.split(/\r?\n/);
+  // tiền xử lý: nếu một câu có *X. mà không có "Chọn", thêm dòng Chọn X
+  const out=[];let star=-1,hasChoose=false,buf=[];
+  const flush=()=>{if(star>=0&&!hasChoose)buf.push("Chọn "+"ABCD"[star]);out.push(...buf);buf=[];star=-1;hasChoose=false};
+  for(const raw of lines){
+    const ln=raw.replace(/\u00a0/g," ").trim();
+    if(/^Câu\s*\d+/i.test(ln))flush();
+    let m;
+    if((m=ln.match(/^\*\s*([A-Da-d])\s*[.)]/)))star="ABCD".indexOf(m[1].toUpperCase());
+    if(/^(?:lời\s*giải[^\n]*)?(?:Chọn|Đáp án(?: đúng)?)\s*[:\-]?\s*[A-D]\b/i.test(ln))hasChoose=true;
+    buf.push(ln);
+  }
+  flush();
+  return parseText(out.join("\n"));
+}
+function vq(d){
+  const qs=[],warn=[];
+  d.forEach((x,i)=>{
+    const q=x.q||x.question,o=x.opts||x.options,a=x.ans!==undefined?x.ans:x.answer;
+    if(q&&Array.isArray(o)&&o.length>=2&&Number.isInteger(a)&&a>=0&&a<o.length)qs.push({n:x.n||i+1,q:String(q),opts:o.map(String),ans:a});
+    else warn.push("Mục "+(i+1)+": không hợp lệ");
+  });
+  return{qs,warn};
+}
+function fromJson(txt,base){
+  const d=JSON.parse(txt);
+  if(d&&Array.isArray(d.files)){
+    const items=[],warn=[];
+    d.files.forEach(f=>{const r=vq(f.questions||[]);warn.push(...r.warn);if(r.qs.length)items.push({name:f.name||"file",qs:r.qs})});
+    return{items,warn,setName:d.name||base};
+  }
+  let arr=d;if(d&&!Array.isArray(d)&&Array.isArray(d.questions))arr=d.questions;
+  if(!Array.isArray(arr))throw new Error("JSON không đúng dạng (cần mảng câu hỏi)");
+  const r=vq(arr);
+  return{items:r.qs.length?[{name:base,qs:r.qs}]:[],warn:r.warn,setName:(d&&d.name)||base};
+}
+async function parseFile(file){
+  const base=file.name.replace(/\.[^.]+$/,""),ext=(file.name.split(".").pop()||"").toLowerCase();
+  let res;
+  if(ext==="docx"){
+    if(typeof mammoth==="undefined")throw new Error("Chưa tải được thư viện đọc Word (cần internet). Hãy lưu file Word thành .txt rồi tải lại, hoặc kiểm tra kết nối mạng.");
+    const r=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+    res=parseWithStar(r.value);
+  }else if(ext==="json"){return fromJson(await file.text(),base)}
+  else res=parseWithStar(await file.text());
+  return{items:res.qs.length?[{name:base,qs:res.qs}]:[],warn:res.warn.map(w=>file.name+" – "+w),setName:base};
+}
+async function addFiles(fileList,mode){
+  const files=[...fileList];if(!files.length)return;
+  say("Đang đọc "+files.length+" file…");
+  const items=[],warn=[],errs=[];let firstName="";
+  for(const f of files){
+    try{const r=await parseFile(f);if(!firstName)firstName=r.setName;items.push(...r.items);warn.push(...r.warn);
+      if(!r.items.length)errs.push(f.name+": không tìm thấy câu hỏi hợp lệ"+(r.warn.length?" ("+r.warn.slice(0,2).join("; ")+")":""));
+    }catch(e){errs.push(f.name+": "+e.message)}
+  }
+  if(!items.length){say("Lỗi: không nạp được câu hỏi nào.\n"+errs.join("\n")+"\nHãy kiểm tra file theo mẫu Word (Câu N., A./B./C./D., Chọn X).","err");return}
+  let name=curName;
+  if(mode==="new"||!name||!sets[name]){
+    const v=prompt("Tên đề mới:",firstName);if(v===null){say("Đã hủy.");return}
+    name=v.trim();if(!name){say("Tên đề không được để trống.","err");return}
+    if(sets[name]&&!confirm('Đề "'+name+'" đã có. Thay thế toàn bộ đề đó?')){say("Đã hủy.");return}
+    sets[name]={files:[],savedAt:Date.now()};
+  }
+  let replaced=0;
+  items.forEach(it=>{
+    const i=sets[name].files.findIndex(x=>x.name===it.name);
+    if(i>=0){sets[name].files[i]={name:it.name,questions:it.qs};replaced++}
+    else sets[name].files.push({name:it.name,questions:it.qs});
+  });
+  sets[name].savedAt=Date.now();
+  const ok=saveStore();useSet(name);
+  const bad=[...errs,...warn];
+  say("Đã nạp "+items.reduce((a,i)=>a+i.qs.length,0)+" câu từ "+items.length+" file vào đề \""+name+"\" (tổng "+cnt(name)+" câu)."+(replaced?" "+replaced+" file trùng tên đã được thay.":"")+(ok?" Đã lưu.":" ⚠ Không lưu được vào trình duyệt, hãy dùng Xuất đề (.json).")+(bad.length?"\nCó "+bad.length+" mục bị bỏ qua:\n"+bad.slice(0,8).join("\n")+(bad.length>8?"\n…":""):""),bad.length?"err":"ok");
+}
+$("f").onchange=e=>{const l=e.target.files;if(l.length)addFiles(l,"new");e.target.value=""};
+$("f2").onchange=e=>{const l=e.target.files;if(l.length)addFiles(l,"add");e.target.value=""};
+$("sets").onchange=e=>{if(e.target.value)useSet(e.target.value)};
+$("ren").onclick=()=>{
+  if(!curName||!sets[curName]){say("Chưa chọn đề để đổi tên.","err");return}
+  const v=prompt("Tên mới cho đề:",curName);if(v===null)return;
+  const nn=v.trim();if(!nn||nn===curName)return;
+  if(sets[nn]){say('Đã có đề tên "'+nn+'". Hãy chọn tên khác.',"err");return}
+  sets[nn]=sets[curName];delete sets[curName];saveStore();useSet(nn);say('Đã đổi tên đề thành "'+nn+'".',"ok");
+};
+$("dl").onclick=()=>{
+  if(!curName||!sets[curName]){say("Chưa có đề để xuất.","err");return}
+  const b=new Blob([JSON.stringify({name:curName,files:sets[curName].files},null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=curName+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$("del").onclick=()=>{
+  if(!curName||!sets[curName]){say("Chưa chọn đề.","err");return}
+  if(!confirm('Xóa cả đề "'+curName+'" (gồm '+sets[curName].files.length+' file) khỏi trình duyệt?'))return;
+  delete sets[curName];saveStore();const n=Object.keys(sets)[0]||"";useSet(n);say("Đã xóa đề.","ok");
+};
+/* ---------- kéo thả file ---------- */
+const OKEXT=["docx","txt","json"];
+const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("Files");
+function dropFiles(list,mode){
+  const all=[...list],ok=all.filter(f=>OKEXT.includes((f.name.split(".").pop()||"").toLowerCase()));
+  if(!ok.length){say("Chỉ nhận file .docx, .txt hoặc .json.","err");return}
+  addFiles(ok,mode).then(()=>{if(ok.length<all.length)$("msg").textContent+="\n(Bỏ qua "+(all.length-ok.length)+" file không đúng định dạng.)"});
+}
+["dzNew","dzAdd"].forEach(id=>{
+  const z=$(id);
+  z.addEventListener("dragover",e=>{e.preventDefault();e.stopPropagation();z.classList.add("over")});
+  z.addEventListener("dragleave",()=>z.classList.remove("over"));
+  z.addEventListener("drop",e=>{e.preventDefault();e.stopPropagation();z.classList.remove("over");document.body.classList.remove("dragging");dropFiles(e.dataTransfer.files,z.dataset.mode)});
+  z.addEventListener("click",()=>$(id==="dzNew"?"f":"f2").click());
+});
+let dragDepth=0;
+window.addEventListener("dragenter",e=>{if(!hasFiles(e))return;dragDepth++;document.body.classList.add("dragging");$("mgr").open=true});
+window.addEventListener("dragleave",e=>{if(!hasFiles(e))return;dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)document.body.classList.remove("dragging")});
+window.addEventListener("dragover",e=>{if(hasFiles(e))e.preventDefault()});
+window.addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth=0;document.body.classList.remove("dragging");say("Hãy thả file vào một trong hai ô: tạo đề mới hoặc thêm vào đề đang chọn.","err")});
+/* ---------- phần làm bài ---------- */
+let pool=null,Q=[],idx=0,score=100,wrongs=0,lock=false,missed=[],cur=null,penalty=1,sel=-1,stage=0;
+function start(p){
+  pool=p&&p.length?p:null;
+  Q=sh((pool||Q0).map(q=>{const o=sh(q.opts.map((t,j)=>[t,j===q.ans]));return{n:q.n,f:q.f,q:q.q,opts:o.map(x=>x[0]),ans:o.findIndex(x=>x[1])}}));
+  idx=0;score=100;wrongs=0;lock=false;missed=[];penalty=+$("pen").value;
+  $("end").style.display="none";$("game").style.display="";show();
+}
+function upd(){
+  const s=$("sc");s.textContent=score;s.classList.toggle("low",score<50);
+  $("st").textContent="Câu "+(Q.length?Math.min(idx+1,Q.length):0)+"/"+Q.length+(pool?" · ôn lại câu sai":"");
+  $("pg").style.width=(Q.length?idx/Q.length*100:0)+"%";
+}
+function show(){
+  if(!Q.length){$("game").innerHTML='<div class="q"><h3>Chưa có câu hỏi nào.</h3><p class="hint">Bấm "Tạo đề mới từ file" ở phần Quản lý đề để nạp nội dung (có thể tải mẫu Word để soạn).</p></div>';upd();return}
+  if(idx>=Q.length)return finish();
+  const q=Q[idx];cur={hit:false};sel=-1;stage=0;
+  $("game").innerHTML=`<div class="q"><h3>Câu ${idx+1} <small style="color:var(--m);font-weight:400">(đề gốc: câu ${q.n}${q.f?" – "+esc(q.f):""})</small>: ${esc(q.q)}</h3>${q.opts.map((o,j)=>`<button class="opt" data-j="${j}">${L[j]}. ${esc(o)}</button>`).join("")}<div class="cf" id="cf"></div><div class="n" id="nt"></div></div>`;
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>select(+b.dataset.j));
+  upd();window.scrollTo(0,0);
+}
+function pick(j){
+  if(lock)return;const q=Q[idx],b=document.querySelector(`.opt[data-j="${j}"]`),nt=$("nt");
+  if(!b||b.disabled)return;
+  if(j===q.ans){
+    lock=true;sel=-1;stage=0;mark();b.classList.add("c");
+    document.querySelectorAll(".opt").forEach(x=>x.disabled=true);
+    nt.className="n good";nt.textContent=cur.hit?"✔ Đúng rồi, sang câu tiếp…":"✔ Chính xác!";
+    setTimeout(()=>{idx++;lock=false;show()},cur.hit?900:600);
+  }else{
+    score=Math.max(0,score-penalty);wrongs++;
+    if(!cur.hit){cur.hit=true;missed.push({n:q.n,f:q.f,q:q.q,a:q.opts[q.ans],src:{n:q.n,f:q.f,q:q.q,opts:q.opts.slice(),ans:q.ans}})}
+    b.classList.add("x");b.disabled=true;sel=-1;stage=0;mark();
+    const c=document.querySelector(`.opt[data-j="${q.ans}"]`);c.classList.add("c","pulse");
+    nt.className="n bad";nt.textContent="✘ Sai, −"+penalty+" điểm. Đáp án đúng đã tô xanh – hãy chọn nó để sang câu tiếp.";
+    upd();
+  }
+}
+function finish(){
+  $("pg").style.width="100%";$("game").style.display="none";
+  const e=$("end");e.style.display="block";
+  e.innerHTML=`<div class="big">${score}/100 điểm</div><p>${pool?"<b>Vòng ôn lại câu sai.</b> ":""}Tổng ${Q.length} câu · số lần chọn sai: <b>${wrongs}</b> · số câu từng sai: <b>${missed.length}</b> · trả lời đúng ngay lần đầu: <b>${Q.length-missed.length}</b></p>`+
+  (missed.length?`<h3>Các câu cần xem lại</h3>`+missed.map(m=>`<div class="rv"><b>Câu gốc ${m.n}${m.f?" – "+esc(m.f):""}:</b> ${esc(m.q)}<br>✔ <b>${esc(m.a)}</b></div>`).join(""):"<p>🎉 Bạn đúng tất cả ngay từ lần đầu!</p>")+
+  `<p>${missed.length?`<button id="redo" style="background:var(--ac);color:#fff;border-color:var(--ac)">Làm lại ${missed.length} câu sai</button> `:""}<button id="again"${missed.length?"":' style="background:var(--ac);color:#fff;border-color:var(--ac)"'}>${pool?"Làm lại toàn bộ đề":"Làm lại"}</button></p>`;
+  if($("redo"))$("redo").onclick=()=>start(missed.map(m=>m.src));
+  $("again").onclick=()=>start();upd();window.scrollTo(0,0);
+}
+$("rst").onclick=()=>{if(idx>0&&idx<Q.length&&!confirm("Xóa tiến độ hiện tại và làm lại từ đầu?"))return;start(pool)};
+$("pen").onchange=()=>{if(idx===0&&wrongs===0)penalty=+$("pen").value;else{if(confirm("Đổi mức trừ sẽ làm lại từ đầu. Tiếp tục?"))start(pool);else $("pen").value=penalty}};
+const CMK="quiz_confirm_v1";
+try{const v=localStorage.getItem(CMK);if(v!==null&&["0","1","2"].includes(v))$("cm").value=v}catch(e){}
+const need=()=>{const v=+$("cm").value;return cur&&cur.hit?Math.min(v,1):v};
+$("cm").onchange=()=>{try{localStorage.setItem(CMK,$("cm").value)}catch(e){}stage=sel>=0?1:0;mark()};
+function mark(){
+  document.querySelectorAll(".opt").forEach((b,i)=>{b.classList.toggle("sel",i===sel&&stage<2);b.classList.toggle("arm",i===sel&&stage>=2)});
+  const c=$("cf");if(!c)return;
+  if(sel<0||lock||need()===0){c.textContent="";c.className="cf";return}
+  const t=L[sel];
+  if(stage>=2){c.className="cf arm";c.textContent="⚠ Chắc chắn chọn "+t+"? Nhấn Enter lần nữa để chốt (đổi đáp án: ↑ ↓ hoặc A–D)."}
+  else{c.className="cf";c.textContent="Đã chọn "+t+" – "+(need()>=2?"nhấn Enter 2 lần để chốt.":"nhấn Enter để chốt.")}
+}
+function select(j){
+  if(lock)return;const b=document.querySelector(`.opt[data-j="${j}"]`);if(!b||b.disabled)return;
+  if(need()===0){pick(j);return}
+  if(sel===j){confirmStep();return}
+  sel=j;stage=1;mark();
+}
+function confirmStep(){
+  if(sel<0||lock)return;
+  if(stage>=need())pick(sel);else{stage++;mark()}
+}
+function move(d){
+  const bs=[...document.querySelectorAll(".opt")];if(!bs.length)return;
+  let i=sel<0?(d>0?-1:0):sel;
+  for(let t=0;t<bs.length;t++){i=(i+d+bs.length)%bs.length;if(!bs[i].disabled){sel=i;stage=1;mark();bs[i].scrollIntoView({block:"nearest"});return}}
+}
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const tag=(document.activeElement||{}).tagName;
+  if(tag==="SELECT"||tag==="INPUT"||tag==="TEXTAREA")return;
+  if(!Q[idx]||!document.querySelector(".opt"))return;
+  if(e.key==="ArrowDown"||e.key==="ArrowRight"){e.preventDefault();move(1);return}
+  if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();move(-1);return}
+  if(e.key==="Enter"||e.key===" "){
+    e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    confirmStep();return}
+  const k="abcd".indexOf(e.key.toLowerCase());
+  if(k>=0&&k<Q[idx].opts.length)select(k);
+});
+loadStore();
+const first=Object.keys(sets).sort((a,b)=>(sets[b].savedAt||0)-(sets[a].savedAt||0))[0]||"";
+useSet(first);
+if(first)$("mgr").open=false;
+</script>
+</main></body></html>
