@@ -50,6 +50,17 @@ body.dragging .dz{border-color:var(--ac)}
 .fl{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--b);padding:6px 0;font-size:.9rem}
 .fl button{padding:3px 10px;font-size:.82rem}
 .fl span{overflow-wrap:anywhere}
+/* bảng số câu: menu cố định bên phải (màn hình rộng) hoặc ngăn kéo (màn hình hẹp) */
+#navp{position:fixed;top:12px;right:12px;width:268px;max-height:calc(100vh - 24px);overflow:auto;background:var(--c);border:1px solid var(--b);border-radius:12px;padding:10px;z-index:20}
+#navp .nh{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:.92rem}
+#navp .nl{margin:4px 0 0;font-size:.75rem;color:var(--m)}
+#navx,#navb{display:none}
+@media(min-width:1100px){body{padding-right:292px}}
+@media(max-width:1099px){
+  #navp{transform:translateX(115%);transition:transform .2s;box-shadow:0 0 24px #0006;width:min(300px,86vw)}
+  #navp.open{transform:none}
+  #navx,#navb{display:inline-block}
+}
 #nav{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
 #nav button{min-width:34px;padding:3px 6px;font-size:.8rem}
 #nav .nv-ok{background:#16a34a33;border-color:#16a34a}
@@ -64,7 +75,7 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace}
 p.stem{margin:6px 0}
 </style></head><body><main>
 <h1 id="ttl">Kiểm tra trắc nghiệm</h1>
-<p class="sub"><span id="setname">Chưa chọn đề</span> · <span id="total">0</span> câu · mỗi lần chọn sai bị trừ điểm, phải chọn đúng mới sang câu tiếp</p>
+<p class="sub"><span id="setname">Chưa chọn đề</span> · <span id="total">0</span> câu · chọn sai thì phải chọn lại đúng mới sang câu tiếp · điểm bắt đầu 100, mỗi câu chọn sai bị trừ 100 ÷ tổng số câu (mỗi câu chỉ trừ một lần)</p>
 
 <details class="mgr" id="mgr" open>
 <summary>📂 Quản lý đề (tải file, lưu, chọn đề, đổi tên)</summary>
@@ -90,10 +101,10 @@ p.stem{margin:6px 0}
 <p class="hint" style="margin-top:8px">Bạn có thể bấm nút hoặc kéo file thả vào ô tương ứng. Một đề có thể gồm nhiều file: chọn nhiều file cùng lúc, hoặc dùng "Thêm file vào đề này" để nối thêm (tải lại file trùng tên thì thay nội dung file đó). Đề được lưu tự động trong trình duyệt này. Nếu đổi máy hoặc xóa dữ liệu trình duyệt, dùng "Xuất đề (.json)" để giữ bản sao rồi tải lên lại.</p>
 </details>
 
-<div class="bar"><span>Điểm: <span class="score" id="sc">100</span></span><label style="font-size:.9rem">Trừ/lần sai <select id="pen"><option>1</option><option>2</option><option>5</option><option>10</option></select></label><label style="font-size:.9rem">Chốt đáp án <select id="cm"><option value="2">Enter 2 lần</option><option value="1">Enter 1 lần</option><option value="0">Chọn là chốt</option></select></label><button id="rst">Làm lại</button><span id="st"></span></div>
+<div class="bar"><span>Điểm: <span class="score" id="sc">100</span></span><span style="font-size:.95rem">Sai: <b id="wr">0</b> câu</span><span style="font-size:.9rem;color:var(--m)">Trừ/câu sai: <b id="pc">0</b> điểm</span><label style="font-size:.9rem">Chốt đáp án <select id="cm"><option value="2">Enter 2 lần</option><option value="1">Enter 1 lần</option><option value="0">Chọn là chốt</option></select></label><span id="st"></span><button id="rst">Làm lại</button><button id="navb">☰ Câu hỏi</button></div>
 <p class="hint">Chọn đáp án bằng ↑ ↓ / ← → / A B C D / bấm chuột, rồi nhấn Enter để chốt (mặc định phải nhấn Enter 2 lần; bấm lại đúng đáp án đang chọn cũng tính là Enter)</p>
 <div class="prog"><i id="pg"></i></div>
-<div id="nav"></div>
+<aside id="navp"><div class="nh"><span id="navt">Danh sách câu</span><button id="navx" aria-label="Đóng">✕</button></div><div id="nav"></div><p class="nl">🟩 đúng ngay lần đầu · 🟧 từng sai</p></aside>
 <div id="game"></div><div id="end"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
@@ -296,11 +307,18 @@ let rec=[],rv=-1; // rec[i] = {hit, wrong[]}: lịch sử trả lời từng câ
 function start(p){
   pool=p&&p.length?p:null;
   Q=sh((pool||Q0).map(q=>{const o=sh(q.opts.map((t,j)=>[t,j===q.ans]));return{n:q.n,f:q.f,q:q.q,opts:o.map(x=>x[0]),ans:o.findIndex(x=>x[1])}}));
-  idx=0;score=100;wrongs=0;lock=false;missed=[];rec=[];rv=-1;penalty=+$("pen").value;
+  idx=0;score=100;wrongs=0;lock=false;missed=[];rec=[];rv=-1;
   $("end").style.display="none";$("game").style.display="";show();
 }
+/* điểm bắt đầu 100; mỗi CÂU từng chọn sai bị trừ (100 / tổng số câu) điểm, chỉ trừ 1 lần cho mỗi câu */
+function stats(){
+  const n=Q.length,per=n?100/n:0,sc=Math.max(0,100-missed.length*per);
+  return{pct:Math.round(sc*10)/10,per:Math.round(per*100)/100,wrongQ:missed.length};
+}
 function upd(){
-  const s=$("sc");s.textContent=score;s.classList.toggle("low",score<50);
+  const t=stats(),s=$("sc");
+  s.textContent=t.pct;s.classList.toggle("low",t.pct<50);
+  $("wr").textContent=t.wrongQ;$("pc").textContent=t.per;
   $("st").textContent="Câu "+(Q.length?Math.min(idx+1,Q.length):0)+"/"+Q.length+(pool?" · ôn lại câu sai":"");
   $("pg").style.width=(Q.length?idx/Q.length*100:0)+"%";
   renderNav();
@@ -325,11 +343,11 @@ function pick(j){
     nt.className="n good";nt.textContent=cur.hit?"✔ Đúng rồi, sang câu tiếp…":"✔ Chính xác!";
     setTimeout(()=>{idx++;lock=false;show()},cur.hit?900:600);
   }else{
-    score=Math.max(0,score-penalty);wrongs++;cur.wrong.push(j);
+    wrongs++;cur.wrong.push(j);
     if(!cur.hit){cur.hit=true;missed.push({n:q.n,f:q.f,q:q.q,a:q.opts[q.ans],src:{n:q.n,f:q.f,q:q.q,opts:q.opts.slice(),ans:q.ans}})}
     b.classList.add("x");b.disabled=true;sel=-1;stage=0;mark();
     const c=document.querySelector(`.opt[data-j="${q.ans}"]`);c.classList.add("c","pulse");
-    nt.className="n bad";nt.textContent="✘ Sai, −"+penalty+" điểm. Đáp án đúng đã tô xanh – hãy chọn nó để sang câu tiếp.";
+    nt.className="n bad";nt.textContent="✘ Sai. Đáp án đúng đã tô xanh – hãy chọn nó để sang câu tiếp.";
     upd();
   }
 }
@@ -348,12 +366,18 @@ function fmtParts(text){                      // tách chữ thường và khung
   return{head,rest};
 }
 const fmtAll=t=>{const P=fmtParts(t);return P.head+P.rest};
+$("navb").onclick=()=>$("navp").classList.toggle("open");
+$("navx").onclick=()=>$("navp").classList.remove("open");
 function renderNav(){
   const n=$("nav");if(!n)return;
   n.innerHTML=Q.map((q,i)=>{
     const c=i<idx?(rec[i]&&rec[i].hit?"nv-hit":"nv-ok"):(i===idx?"nv-cur":"");
     return `<button class="${c}${i===rv?" nv-view":""}" data-i="${i}"${i>idx?" disabled":""}>${i+1}</button>`}).join("");
+  $("navt").textContent="Danh sách câu ("+Q.length+")";
+  const at=n.querySelector(".nv-view")||n.querySelector(".nv-cur"),pn=$("navp");
+  if(at)pn.scrollTop=at.offsetTop-pn.clientHeight/2;   // luôn thấy câu đang làm/đang xem
   n.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    pn.classList.remove("open");
     const i=+b.dataset.i;
     if(i<idx)review(i);                       // câu đã làm -> chỉ xem lại
     else if(i===idx&&!lock&&idx<Q.length)show(); // câu đang làm -> quay về làm tiếp
@@ -376,14 +400,13 @@ function review(i){
 function finish(){
   rv=-1;$("pg").style.width="100%";$("game").style.display="none";
   const e=$("end");e.style.display="block";
-  e.innerHTML=`<div class="big">${score}/100 điểm</div><p>${pool?"<b>Vòng ôn lại câu sai.</b> ":""}Tổng ${Q.length} câu · số lần chọn sai: <b>${wrongs}</b> · số câu từng sai: <b>${missed.length}</b> · trả lời đúng ngay lần đầu: <b>${Q.length-missed.length}</b></p>`+
+  e.innerHTML=`<div class="big">${stats().pct}/100 điểm</div><p>${pool?"<b>Vòng ôn lại câu sai.</b> ":""}Tổng ${Q.length} câu · số lần chọn sai: <b>${wrongs}</b> · số câu từng sai: <b>${missed.length}</b> · trả lời đúng ngay lần đầu: <b>${Q.length-missed.length}</b></p>`+
   (missed.length?`<h3>Các câu cần xem lại</h3>`+missed.map(m=>`<div class="rv"><b>Câu gốc ${m.n}${m.f?" – "+esc(m.f):""}:</b> ${fmtAll(m.q)}<br>✔ <b>${optHtml(m.a)}</b></div>`).join(""):"<p>🎉 Bạn đúng tất cả ngay từ lần đầu!</p>")+
   `<p>${missed.length?`<button id="redo" style="background:var(--ac);color:#fff;border-color:var(--ac)">Làm lại ${missed.length} câu sai</button> `:""}<button id="again"${missed.length?"":' style="background:var(--ac);color:#fff;border-color:var(--ac)"'}>${pool?"Làm lại toàn bộ đề":"Làm lại"}</button></p>`;
   if($("redo"))$("redo").onclick=()=>start(missed.map(m=>m.src));
   $("again").onclick=()=>start();upd();window.scrollTo(0,0);
 }
 $("rst").onclick=()=>{if(idx>0&&idx<Q.length&&!confirm("Xóa tiến độ hiện tại và làm lại từ đầu?"))return;start(pool)};
-$("pen").onchange=()=>{if(idx===0&&wrongs===0)penalty=+$("pen").value;else{if(confirm("Đổi mức trừ sẽ làm lại từ đầu. Tiếp tục?"))start(pool);else $("pen").value=penalty}};
 const CMK="quiz_confirm_v1";
 try{const v=localStorage.getItem(CMK);if(v!==null&&["0","1","2"].includes(v))$("cm").value=v}catch(e){}
 const need=()=>{const v=+$("cm").value;return cur&&cur.hit?Math.min(v,1):v};
